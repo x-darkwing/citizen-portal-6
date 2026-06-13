@@ -1,0 +1,17 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: civiclink-tls
+  namespace: production
+spec:
+  secretName: civiclink-tls-secret
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  commonName: yourdomain.com
+  dnsNames:
+    - yourdomain.com
+    - api.yourdomain.com
+  # Let's Encrypt certificates are valid for 90 days.
+  # Renew 30 days before expiration.
+  renewBefore: 720h 

@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: civiclink-backend-monitor
+  namespace: production
+  labels:
+    app: backend
+    release: prometheus # Assuming your kube-prometheus-stack release name is prometheus
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 10s
+    targetPort: 3000
+    scheme: http

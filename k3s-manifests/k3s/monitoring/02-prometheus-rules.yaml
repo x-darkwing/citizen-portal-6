@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: civiclink-alert-rules
+  namespace: production
+  labels:
+    release: prometheus # Assuming kube-prometheus-stack release name is prometheus
+    app: civiclink
+spec:
+  groups:
+  - name: civiclink-kubernetes-alerts
+    rules:
+    - alert: PodCrashLooping
+      expr: rate(kube_pod_container_status_restarts_total{namespace="production"}[15m]) * 60 * 5 > 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Pod {{ $labels.pod }} is crash looping"
+        description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has restarted more than once in the last 5 minutes."
+
+    - alert: HighCPUUsage
+      expr: sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{namespace="production"}) by (pod) / sum(kube_pod_container_resource_limits{resource="cpu", namespace="production"}) by (pod) > 0.8
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High CPU usage on pod {{ $labels.pod }}"
+        description: "Pod {{ $labels.pod }} is using more than 80% of its CPU limit for over 5 minutes."
+
+    - alert: APIHighErrorRate
+      expr: sum(rate(http_request_duration_seconds_count{app="civiclink-backend", code=~"5.."}[5m])) / sum(rate(http_request_duration_seconds_count{app="civiclink-backend"}[5m])) > 0.05
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "High API Error Rate (> 5%)"
+        description: "The backend API is returning 5xx errors for more than 5% of requests over the last 5 minutes."
+
+    - alert: RedisHighMemory
+      expr: (redis_memory_used_bytes{namespace="production"} / redis_memory_max_bytes{namespace="production"}) > 0.90
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Redis High Memory Usage"
+        description: "Redis in namespace {{ $labels.namespace }} is using more than 90% of its allocated memory."
